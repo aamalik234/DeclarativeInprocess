@@ -1,0 +1,91 @@
+#
+# Customer Support Workflow - "My Computer is Slow"
+#
+# This workflow demonstrates a 3-step customer support pipeline using
+# Microsoft Agent Framework declarative workflows with InvokeAzureAgent.
+#
+# Each step invokes a named agent that is registered locally in-process
+# via LocalAgentProvider (the C# equivalent of Python's
+# WorkflowFactory(agents={...}) pattern).
+#
+# Agents and tools all run locally — only LLM inference goes to Azure.
+#
+#   Step 1: DiagnosticAgent    → runs RunDiagnostics tool
+#   Step 2: TroubleshootAgent  → runs ApplyFix tool
+#   Step 3: VerificationAgent  → runs VerifyResolution tool
+#
+# All three agents share the same conversation (System.ConversationId),
+# so each agent sees the full history from previous steps.
+#
+# Example input:
+#   My computer is slow
+#
+kind: Workflow
+trigger:
+
+  kind: OnConversationStart
+  id: customer_support_workflow
+  actions:
+
+    # ---------------------------------------------------------------
+    # STEP 1: Diagnostic Agent (in-process) — analyzes the problem
+    # ---------------------------------------------------------------
+    - kind: SendActivity
+      id: notify_step1
+      displayName: Notify user - starting diagnostics
+      activity: Step 1/3 - Running System Diagnostics
+
+    - kind: InvokeAzureAgent
+      id: invoke_diagnostic
+      displayName: Invoke in-process DiagnosticAgent
+      conversationId: =System.ConversationId
+      agent:
+        name: DiagnosticAgent
+      output:
+        autoSend: true
+
+    # ---------------------------------------------------------------
+    # STEP 2: Troubleshoot Agent (in-process) — applies fixes
+    # ---------------------------------------------------------------
+    - kind: SendActivity
+      id: notify_step2
+      displayName: Notify user - applying fixes
+      activity: Step 2/3 - Applying Recommended Fixes
+
+    - kind: InvokeAzureAgent
+      id: invoke_troubleshoot
+      displayName: Invoke in-process TroubleshootAgent
+      conversationId: =System.ConversationId
+      agent:
+        name: TroubleshootAgent
+      output:
+        autoSend: true
+
+    # ---------------------------------------------------------------
+    # STEP 3: Verification Agent (in-process) — confirms resolution
+    # ---------------------------------------------------------------
+    - kind: SendActivity
+      id: notify_step3
+      displayName: Notify user - verifying resolution
+      activity: Step 3/3 - Verifying Resolution
+
+    - kind: InvokeAzureAgent
+      id: invoke_verification
+      displayName: Invoke in-process VerificationAgent
+      conversationId: =System.ConversationId
+      agent:
+        name: VerificationAgent
+      output:
+        autoSend: true
+
+    # ---------------------------------------------------------------
+    # Workflow Complete
+    # ---------------------------------------------------------------
+    - kind: SendActivity
+      id: notify_complete
+      displayName: Notify user - workflow complete
+      activity: Customer Support Workflow Complete
+
+    - kind: EndWorkflow
+      id: end_workflow
+      displayName: End workflow
